@@ -7,8 +7,9 @@ sensors **before** food crosses the safety limit — with a live dashboard and
 an alert lifecycle (raised → acknowledged → resolved).
 
 Built by Vishnu Babu (SRM KTR, CSE '29). Free-tier deployable end to end:
-Render (API) + Supabase (Postgres) + Vercel (dashboard), or one Render
-service serving everything.
+Railway (API) + Neon (Postgres) + Vercel (dashboard).
+
+**Live dashboard:** https://coldchain-sentinel-psi.vercel.app
 
 ## Measured results (injected synthetic fault scenarios, seeded)
 
@@ -31,7 +32,7 @@ flowchart LR
     end
     F -->|change-only JSON| API[FastAPI ingestion<br/>api/]
     API --> D[Detector<br/>EWMA + rolling z-score]
-    D -->|alert candidates| DB[(SQLite local /<br/>Supabase Postgres)]
+    D -->|alert candidates| DB[(SQLite local /<br/>Neon Postgres)]
     API --> DB
     API -->|WebSocket /ws/live| UI[Dashboard<br/>vanilla JS + canvas]
     API -->|REST polling fallback| UI
@@ -104,15 +105,12 @@ Never commit real values; `.env` is gitignored.
 
 ## Deployment (all free tiers)
 
-1. **Supabase**: create project → copy Postgres connection string.
-2. **Render**: New Web Service from this repo (`render.yaml` blueprint) →
-   set `DATABASE_URL` to the Supabase string. API + dashboard served from
-   one service; `/health` is the health check. Free tier sleeps when idle —
-   first request after idle is slow; the dashboard's polling fallback
-   handles the wake-up.
-3. **Vercel (optional split)**: import repo (`vercel.json` serves
-   `dashboard/`), set `window.COLDCHAIN_API_BASE` in `dashboard/config.js`
-   to the Render URL, and set `CORS_ORIGINS` on Render to the Vercel origin.
+1. **Neon**: create a free Postgres project → copy the connection string.
+2. **Railway**: deploy the API from this repo → set `DATABASE_URL` to the
+   Neon string and `CORS_ORIGINS` to the Vercel origin; `/health` is the
+   health check.
+3. **Vercel**: import the repo with root directory `dashboard/`; the
+   dashboard calls the Railway API (see `dashboard/config.js`).
 
 ## Tests & evaluation
 
