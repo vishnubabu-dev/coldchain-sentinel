@@ -1,0 +1,18 @@
+# Render free web service (API + dashboard in one service).
+services:
+  - type: web
+    name: coldchain-sentinel
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.3"
+      - key: DATABASE_URL
+        sync: false # set to Supabase Postgres URL in dashboard
+      - key: INGEST_API_KEY
+        generateValue: true
+      - key: DEMO_MODE
+        value: "1" # live demo data; set 0 for real devices only

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>coldchain-sentinel — live fridge monitor</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>❄️ coldchain-sentinel</h1>
+  <span id="conn" class="badge">connecting…</span>
+</header>
+
+<section class="cards">
+  <div class="card"><label>Temperature</label><strong id="temp">—</strong><small>warn ≥ 6°C · critical ≥ 8°C</small></div>
+  <div class="card"><label>Humidity</label><strong id="hum">—</strong><small>alert ≥ 80%</small></div>
+  <div class="card"><label>Door</label><strong id="door">—</strong><small>device: <span id="device">—</span></small></div>
+  <div class="card"><label>Open alerts</label><strong id="openAlerts">0</strong><small id="lastSeen">no data yet</small></div>
+</section>
+
+<section class="panel">
+  <h2>Temperature (live)</h2>
+  <canvas id="chart" width="960" height="280"></canvas>
+</section>
+
+<section class="panel">
+  <h2>Demo: inject fault</h2>
+  <div class="row">
+    <button data-fault="compressor_failure">Compressor failure</button>
+    <button data-fault="door_left_open">Door left open</button>
+    <button data-fault="sensor_drift">Sensor drift</button>
+    <button data-fault="sensor_stuck">Sensor stuck</button>
+  </div>
+  <small id="faultStatus">Requires API started with DEMO_MODE=1.</small>
+</section>
+
+<section class="panel">
+  <h2>Alerts</h2>
+  <ul id="alerts" class="alerts"><li class="muted">No alerts yet.</li></ul>
+</section>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
