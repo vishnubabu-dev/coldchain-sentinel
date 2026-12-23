@@ -54,7 +54,15 @@ def create_app(database_url: str | None = None, demo_mode: bool | None = None) -
         "simulator": SensorSimulator(device_id="demo-fridge-01", seed=7, interval_s=60.0),
         "filter": EdgeFilter(),
         "task": None,
+        # Credit-saver: pause simulation when nobody is watching so the host
+        # (Railway free tier) can sleep the container instead of burning
+        # monthly credits 24/7. Resumes instantly on WS connect / REST poll.
+        "last_client_seen": 0.0,
+        "paused": True,
     }
+
+    def note_client() -> None:
+        demo["last_client_seen"] = time.time()
 
     async def broadcast(event: dict) -> None:
         for queue in list(subscribers):
@@ -85,6 +93,14 @@ def create_app(database_url: str | None = None, demo_mode: bool | None = None) -
     async def demo_loop() -> None:
         store.upsert_device("demo-fridge-01", "Demo Mess Fridge", "Hostel Block A")
         while True:
+            idle_pause_s = float(os.environ.get("DEMO_IDLE_PAUSE_S", "60"))
+            watching = bool(subscribers) or (
+                time.time() - demo["last_client_seen"] < idle_pause_s
+            )
+            demo["paused"] = not watching
+            if not watching:
+                await asyncio.sleep(2.0)
+                continue
             reading = demo["simulator"].tick()
             # Demo clock = wall clock so the dashboard shows "now".
             reading.ts = time.time()
@@ -118,7 +134,7 @@ def create_app(database_url: str | None = None, demo_mode: bool | None = None) -
 
     @app.get("/health")
     async def health() -> dict:
-        return {"status": "ok", "demo_mode": demo["enabled"], "time": time.time()}
+        return {"status": "ok", "demo_mode": demo["enabled"], "demo_paused": demo["paused"], "clients": len(subscribers), "time": time.time()}
 
     @app.post("/devices", status_code=201)
     async def register_device(payload: DeviceIn) -> dict:
@@ -163,10 +179,12 @@ def create_app(database_url: str | None = None, demo_mode: bool | None = None) -
 
     @app.get("/readings")
     async def list_readings(device_id: str | None = None, limit: int = 200) -> list[dict]:
+        note_client()
         return store.list_readings(device_id=device_id, limit=limit)
 
     @app.get("/alerts")
     async def list_alerts(status: str | None = None, limit: int = 100) -> list[dict]:
+        note_client()
         return store.list_alerts(status=status, limit=limit)
 
     @app.post("/alerts/{alert_id}/ack")
@@ -201,6 +219,7 @@ def create_app(database_url: str | None = None, demo_mode: bool | None = None) -
     @app.websocket("/ws/live")
     async def ws_live(websocket: WebSocket) -> None:
         await websocket.accept()
+        note_client()
         queue: asyncio.Queue = asyncio.Queue(maxsize=1000)
         subscribers.add(queue)
         try:

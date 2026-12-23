@@ -10,7 +10,7 @@ Built by Vishnu Babu (SRM KTR, CSE '29). Free-tier deployable end to end:
 Render (API) + Supabase (Postgres) + Vercel (dashboard), or one Render
 service serving everything.
 
-## Measured results (seeded fault injection)
+## Measured results (injected synthetic fault scenarios, seeded)
 
 <!-- METRICS:START -->
 - Precision **1.0**, recall **0.95** over 20 seeded fault-injection runs
